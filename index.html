@@ -3,15 +3,28 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>Engine 3D C++</title>
+    <title>Game 3D AI C++</title>
     <style>
-        body { margin: 0; background: #0d1117; color: #58a6ff; font-family: sans-serif; overflow: hidden; text-align: center; }
+        body { margin: 0; background: #090d16; color: white; font-family: sans-serif; overflow: hidden; text-align: center; }
         canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
-        #info { position: absolute; top: 15px; width: 100%; pointer-events: none; font-size: 14px; }
+        #hud { position: absolute; top: 15px; width: 100%; pointer-events: none; font-size: 20px; font-weight: bold; color: #00ff88; text-shadow: 0 2px 4px black; }
+        #sub { font-size: 13px; color: #8b949e; font-weight: normal; }
+        #gameOverBox { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(22, 27, 34, 0.95); padding: 25px 35px; border-radius: 14px; border: 2px solid #ff4444; }
+        button { margin-top: 15px; padding: 12px 25px; font-size: 16px; font-weight: bold; background: #00c853; color: white; border: none; border-radius: 8px; cursor: pointer; }
     </style>
 </head>
 <body>
-    <div id="info"><b>C++ 3D Wireframe Engine</b><br>Geser layar HP untuk memutar objek 3D</div>
+    <div id="hud">
+        Skor: <span id="skorTeks">0</span>
+        <div id="sub">Geser layar kiri/kanan untuk hindari AI Merah!</div>
+    </div>
+
+    <div id="gameOverBox">
+        <h2 style="color: #ff4444; margin: 0;">TERTABRAK AI!</h2>
+        <p>Skor Akhir: <b id="skorAkhir">0</b></p>
+        <button onclick="mainLagi()">Main Lagi</button>
+    </div>
+
     <canvas id="layar3D"></canvas>
 
     <script src="app.js"></script>
@@ -21,52 +34,73 @@
         canvas.width = window.innerWidth;
         canvas.height = window.innerHeight;
 
-        // 24 angka (12 pasang titik penghubung kubus 3D)
         const garis = [
             0, 1,  1, 2,  2, 3,  3, 0,
             4, 5,  5, 6,  6, 7,  7, 4,
             0, 4,  1, 5,  2, 6,  3, 7
         ];
 
-        let putarX = 0.01, putarY = 0.015;
-        let sentuhX = 0, sentuhY = 0, sedangSentuh = false;
+        let targetX = 0.0;
 
-        canvas.addEventListener("touchstart", e => {
-            sedangSentuh = true;
-            sentuhX = e.touches[0].clientX;
-            sentuhY = e.touches[0].clientY;
-        });
-        canvas.addEventListener("touchmove", e => {
-            if (!sedangSentuh) return;
-            putarY = (e.touches[0].clientX - sentuhX) * 0.005;
-            putarX = (e.touches[0].clientY - sentuhY) * 0.005;
-            sentuhX = e.touches[0].clientX;
-            sentuhY = e.touches[0].clientY;
-        });
-        canvas.addEventListener("touchend", () => {
-            sedangSentuh = false;
-            putarX = 0.005;
-            putarY = 0.008;
-        });
+        // Kontrol sentuh layar HP
+        function aturPosisiSentuh(clientX) {
+            let rasio = (clientX / canvas.width) * 2 - 1; // Nilai -1 sampai 1
+            targetX = rasio * 3.5;
+        }
+        canvas.addEventListener("touchstart", e => aturPosisiSentuh(e.touches[0].clientX));
+        canvas.addEventListener("touchmove", e => aturPosisiSentuh(e.touches[0].clientX));
+        canvas.addEventListener("mousemove", e => { if (e.buttons === 1) aturPosisiSentuh(e.clientX); });
+
+        function gambarKubus(data, offset, warna, tebal) {
+            ctx.strokeStyle = warna;
+            ctx.lineWidth = tebal;
+            ctx.beginPath();
+            for (let i = 0; i < garis.length; i += 2) {
+                let a = garis[i];
+                let b = garis[i + 1];
+                ctx.moveTo(data[offset + a * 2], data[offset + a * 2 + 1]);
+                ctx.lineTo(data[offset + b * 2], data[offset + b * 2 + 1]);
+            }
+            ctx.stroke();
+        }
+
+        function mainLagi() {
+            targetX = 0.0;
+            document.getElementById("gameOverBox").style.display = "none";
+            Module._resetGame();
+        }
 
         Module.onRuntimeInitialized = () => {
             function loopGame() {
-                let ptr = Module._update3D(putarX, putarY, canvas.width, canvas.height);
-                let titik = new Float32Array(Module.HEAPF32.buffer, ptr, 16);
+                let ptr = Module._update3D(targetX, canvas.width, canvas.height);
+                let data = new Float32Array(Module.HEAPF32.buffer, ptr, 34);
 
-                ctx.fillStyle = "#0d1117";
+                // Bersihkan layar & gambar garis lantai perspektif
+                ctx.fillStyle = "#090d16";
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
-                ctx.strokeStyle = "#00ff88";
-                ctx.lineWidth = 3;
-
+                
+                ctx.strokeStyle = "#1f2937";
+                ctx.lineWidth = 1;
                 ctx.beginPath();
-                for (let i = 0; i < garis.length; i += 2) {
-                    let a = garis[i];
-                    let b = garis[i + 1];
-                    ctx.moveTo(titik[a * 2], titik[a * 2 + 1]);
-                    ctx.lineTo(titik[b * 2], titik[b * 2 + 1]);
-                }
+                ctx.moveTo(canvas.width / 2, canvas.height / 2);
+                ctx.lineTo(0, canvas.height);
+                ctx.moveTo(canvas.width / 2, canvas.height / 2);
+                ctx.lineTo(canvas.width, canvas.height);
                 ctx.stroke();
+
+                // Gambar Kubus Musuh AI (Merah) & Pesawat Pemain (Hijau)
+                gambarKubus(data, 0, "#ff3b3b", 3);
+                gambarKubus(data, 16, "#00ff88", 3);
+
+                // Perbarui Skor & Cek Game Over
+                let skor = Math.floor(data[32]);
+                let kalah = data[33] > 0.5;
+                document.getElementById("skorTeks").innerText = skor;
+
+                if (kalah) {
+                    document.getElementById("skorAkhir").innerText = skor;
+                    document.getElementById("gameOverBox").style.display = "block";
+                }
 
                 requestAnimationFrame(loopGame);
             }
