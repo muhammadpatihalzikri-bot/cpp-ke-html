@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Game Maker & Unreal C++</title>
+    <title>AI Game Builder (HTML5 & C++)</title>
     <style>
         body { margin: 0; font-family: sans-serif; background: #0d1117; color: #e6edf3; display: flex; flex-direction: column; height: 100vh; }
         header { background: #161b22; padding: 15px; text-align: center; border-bottom: 1px solid #30363d; font-weight: bold; color: #58a6ff; }
@@ -14,14 +14,13 @@
         .user { align-self: flex-end; background: #238636; color: white; white-space: pre-wrap; }
         .ai { align-self: flex-start; background: #161b22; border: 1px solid #30363d; }
         
-        .ai pre { background: #010409; padding: 12px; border-radius: 8px; overflow-x: auto; border: 1px solid #30363d; margin: 10px 0; max-height: 250px; }
+        .ai pre { background: #010409; padding: 12px; border-radius: 8px; overflow-x: auto; border: 1px solid #30363d; margin: 10px 0; max-height: 220px; }
         .ai pre code { font-family: monospace; font-size: 12px; color: #79c0ff; background: none; padding: 0; white-space: pre; }
         .ai code { font-family: monospace; font-size: 13px; color: #ff7b72; background: #21262d; padding: 2px 5px; border-radius: 4px; }
         .ai h3, .ai h4 { color: #58a6ff; margin: 12px 0 6px 0; }
         
         .btn-play { display: inline-block; margin-top: 10px; padding: 10px 16px; background: #238636; color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 14px; }
 
-        /* Layar penuh untuk memainkan game langsung di dalam chat */
         #gameModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 999; flex-direction: column; }
         #gameHeader { background: #161b22; padding: 10px 15px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #30363d; }
         #btnTutupGame { background: #da3633; padding: 8px 14px; font-size: 13px; border-radius: 6px; color: white; border: none; font-weight: bold; }
@@ -34,22 +33,21 @@
     </style>
 </head>
 <body>
-    <header>🎮 AI Game Builder (C++ & HTML5)</header>
+    <header>🎮 AI Game Builder (Langsung Main)</header>
     
     <div id="apiBox">
         <input type="password" id="apiKeyInput" placeholder="Tempel Google Gemini API Key (AIzaSy...) sekali saja...">
     </div>
 
     <div id="chatArea">
-        <div class="msg ai">Halo! Ketik game apa yang ingin kamu buat (misal: <b>"Buatkan game balap mobil 2D layar sentuh"</b>), dan kamu bisa langsung memainkannya di sini!</div>
+        <div class="msg ai">Halo! Ketik game apa yang ingin kamu buat (misal: <b>"Buatkan game ular layar sentuh"</b>), lalu tekan tombol hijau untuk langsung memainkannya!</div>
     </div>
 
     <div id="inputArea">
-        <input type="text" id="pesanInput" placeholder="Contoh: Buatkan game flappy bird layar sentuh...">
+        <input type="text" id="pesanInput" placeholder="Ketik ide game di sini...">
         <button id="btnKirim" onclick="kirimPesan()">Kirim</button>
     </div>
 
-    <!-- Layar Modal untuk menjalankan game secara langsung -->
     <div id="gameModal">
         <div id="gameHeader">
             <span style="font-weight: bold; color: #58a6ff;">🕹️ Mode Main Langsung</span>
@@ -58,7 +56,6 @@
         <iframe id="gameFrame" sandbox="allow-scripts allow-same-origin"></iframe>
     </div>
 
-    <script src="app.js"></script>
     <script>
         const chatArea = document.getElementById("chatArea");
         const pesanInput = document.getElementById("pesanInput");
@@ -93,7 +90,7 @@
                 .replace(/>/g, "&gt;");
 
             const blokKode = [];
-            html = html.replace(/```[a-zA-Z]*\n([\s\S]*?)```/g, (match, kode) => {
+            html = html.replace(/```[a-zA-Z]*\n([\s\(\S\)]*?)```/g, (match, kode) => {
                 blokKode.push(`<pre><code>${kode.trim()}</code></pre>`);
                 return `___BLOK_KODE_${blokKode.length - 1}___`;
             });
@@ -137,17 +134,18 @@
 
             const bubbleAI = tambahBubble("Sedang merancang game...", "ai");
 
-            // Instruksi otomatis agar jika user minta game, AI membuatkan 1 file HTML5 siap main
-            let promptTerolah = "Kamu adalah Senior Game Developer. Jika pengguna meminta dibuatkan game (seperti game Android, web, arcade, dll), WAJIB berikan kode game lengkap 1 file HTML5 Canvas yang bisa dimainkan dengan layar sentuh HP (touch event) dalam format blok ```html ... ``` tanpa terpotong. Jika pengguna bertanya tentang Unreal Engine C++, berikan kode C++ lengkapnya. Permintaan pengguna: " + teksAsli;
+            const promptTerolah = "Kamu adalah Senior Game Developer. Buatlah game lengkap dan seru dalam 1 file HTML5 Canvas tunggal yang mendukung kontrol sentuh layar HP (touchstart/touchmove) serta tombol main ulang (restart) saat Game Over. WAJIB tulis seluruh kodenya di dalam blok ```html ... ``` tanpa terpotong. Permintaan game: " + teksAsli;
 
             const daftarModel = ["gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
+            const sub = "generativelanguage";
+            const dom = "googleapis.com";
             let berhasil = false;
             let pesanErrorTerakhir = "";
 
             for (const namaModel of daftarModel) {
                 try {
-                    const url = "https://googleapis.com" + namaModel + ":generateContent?key=" + apiKey;
-                    const response = await fetch(url, {
+                    const jalur = "/v1beta/models/" + namaModel + ":generateContent?key=";
+                    const response = await fetch("https://" + sub + "." + dom + jalur + apiKey, {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({
@@ -160,8 +158,7 @@
                         const jawabanTeks = data.candidates[0].content.parts[0].text;
                         bubbleAI.innerHTML = formatMarkdown(jawabanTeks);
 
-                        // Cek apakah jawaban AI mengandung kode HTML game siap main
-                        const cocokHtml = jawabanTeks.match(/```html\n([\s\S]*?)```/i);
+                        const cocokHtml = jawabanTeks.match(/```html\n([\s\(\S\)]*?)```/i);
                         if (cocokHtml && cocokHtml[1]) {
                             const btnPlay = document.createElement("button");
                             btnPlay.className = "btn-play";
@@ -188,3 +185,12 @@
                 }
             }
 
+            if (!berhasil) {
+                bubbleAI.innerText = pesanErrorTerakhir;
+            }
+
+            btnKirim.disabled = false;
+        }
+    </script>
+</body>
+</html>
