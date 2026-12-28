@@ -81,9 +81,10 @@
             }
 
             try {
-                const p1 = "https://googleapis.com";
-                const p2 = "/v1beta/models/gemini-2.5-flash:generateContent?key=";
-                const response = await fetch(p1 + p2 + apiKey, {
+                                const sub = "generativelanguage";
+                const dom = "googleapis.com";
+                const jalur = "/v1beta/models/gemini-2.5-flash:generateContent?key=";
+                const response = await fetch("https://" + sub + "." + dom + jalur + apiKey, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
