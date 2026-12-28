@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Game Builder (HTML5 & C++)</title>
+    <title>AI Game Builder (Langsung Main)</title>
     <style>
         body { margin: 0; font-family: sans-serif; background: #0d1117; color: #e6edf3; display: flex; flex-direction: column; height: 100vh; }
         header { background: #161b22; padding: 15px; text-align: center; border-bottom: 1px solid #30363d; font-weight: bold; color: #58a6ff; }
@@ -40,7 +40,7 @@
     </div>
 
     <div id="chatArea">
-        <div class="msg ai">Halo! Ketik game apa yang ingin kamu buat (misal: <b>"Buatkan game ular layar sentuh"</b>), lalu tekan tombol hijau untuk langsung memainkannya!</div>
+        <div class="msg ai">Halo! Ketik game apa yang ingin kamu buat, lalu tekan tombol hijau untuk langsung memainkannya!</div>
     </div>
 
     <div id="inputArea">
@@ -90,7 +90,7 @@
                 .replace(/>/g, "&gt;");
 
             const blokKode = [];
-            html = html.replace(/```[a-zA-Z]*\n([\s\(\S\)]*?)```/g, (match, kode) => {
+            html = html.replace(/```[a-zA-Z]*\s*([\s\S]*?)```/g, (match, kode) => {
                 blokKode.push(`<pre><code>${kode.trim()}</code></pre>`);
                 return `___BLOK_KODE_${blokKode.length - 1}___`;
             });
@@ -134,18 +134,20 @@
 
             const bubbleAI = tambahBubble("Sedang merancang game...", "ai");
 
-            const promptTerolah = "Kamu adalah Senior Game Developer. Buatlah game lengkap dan seru dalam 1 file HTML5 Canvas tunggal yang mendukung kontrol sentuh layar HP (touchstart/touchmove) serta tombol main ulang (restart) saat Game Over. WAJIB tulis seluruh kodenya di dalam blok ```html ... ``` tanpa terpotong. Permintaan game: " + teksAsli;
+            const promptTerolah = "Kamu adalah Senior Game Developer. Buatlah game lengkap dan seru dalam 1 file HTML5 tunggal yang mendukung kontrol sentuh layar HP (touchstart/touchmove) serta tombol main ulang (restart) saat Game Over. WAJIB tulis seluruh kodenya di dalam blok ```html ... ``` tanpa terpotong. Permintaan game: " + teksAsli;
 
-            const daftarModel = ["gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
+            // Menggunakan gemini-3.5-flash-lite dengan mekanisme jeda ulang otomatis jika server sibuk (503)
             const sub = "generativelanguage";
             const dom = "googleapis.com";
+            const jalur = "/v1beta/models/gemini-3.5-flash-lite:generateContent?key=";
+            const url = "https://" + sub + "." + dom + jalur + apiKey;
+
             let berhasil = false;
             let pesanErrorTerakhir = "";
 
-            for (const namaModel of daftarModel) {
+            for (let percobaan = 1; percobaan <= 3; percobaan++) {
                 try {
-                    const jalur = "/v1beta/models/" + namaModel + ":generateContent?key=";
-                    const response = await fetch("https://" + sub + "." + dom + jalur + apiKey, {
+                    const response = await fetch(url, {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({
@@ -158,8 +160,9 @@
                         const jawabanTeks = data.candidates[0].content.parts[0].text;
                         bubbleAI.innerHTML = formatMarkdown(jawabanTeks);
 
-                        const cocokHtml = jawabanTeks.match(/```html\n([\s\(\S\)]*?)```/i);
-                        if (cocokHtml && cocokHtml[1]) {
+                        // Deteksi kode HTML baik yang tertutup ``` maupun jika terpotong di akhir
+                        const cocokHtml = jawabanTeks.match(/```html\s*([\s\S]*?)(?:```|$)/i);
+                        if (cocokHtml && cocokHtml[1] && cocokHtml[1].includes("<html")) {
                             const btnPlay = document.createElement("button");
                             btnPlay.className = "btn-play";
                             btnPlay.innerText = "▶️ Mainkan Game Sekarang";
@@ -172,8 +175,8 @@
                         berhasil = true;
                         break;
                     } else if (data.error && (data.error.code === 503 || data.error.code === 429)) {
-                        pesanErrorTerakhir = "Server " + namaModel + " sedang padat, mencoba cadangan...";
-                        bubbleAI.innerText = pesanErrorTerakhir;
+                        bubbleAI.innerText = `Server sedang sibuk, mencoba ulang otomatis (${percobaan}/3)...`;
+                        await new Promise(r => setTimeout(r, 2500));
                         continue;
                     } else {
                         pesanErrorTerakhir = "Error dari API: " + JSON.stringify(data.error || data);
@@ -186,11 +189,7 @@
             }
 
             if (!berhasil) {
-                bubbleAI.innerText = pesanErrorTerakhir;
+                bubbleAI.innerText = pesanErrorTerakhir || "Server sedang penuh, silakan tekan Kirim beberapa detik lagi.";
             }
 
             btnKirim.disabled = false;
-        }
-    </script>
-</body>
-</html>
