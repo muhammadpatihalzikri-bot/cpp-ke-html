@@ -81,9 +81,8 @@
     var bubbleAI = tambahBubble("Sedang memproses & merender kode game...", "ai");
     var prompt = "Kamu adalah Lead Technical Artist & Senior Game Developer. Jika pengguna menempelkan kode HTML game, MODIFIKASI dan tingkatkan kode tersebut sesuai permintaannya tanpa menghilangkan fitur asli yang sudah ada. Jika pengguna meminta game baru, buat dalam 1 file HTML5 lengkap dengan kontrol layar sentuh HP. ATURAN VISUAL: gunakan pencahayaan sinematik (HemisphereLight + DirectionalLight + shadowMap), atmosfer langit/kabut, tekstur prosedural detail, dan efek partikel. WAJIB tulis seluruh kode hasil akhir secara utuh (jangan disingkat atau dipotong) di dalam blok ```html ... ```. Permintaan & kode pengguna:\n\n" + teks;
 
-    var host = "https://googleapis.com";
-    var path = "/v1beta/models/gemini-3.5-flash-lite:generateContent?key=";
-    var url = "https://" + host + path + key;
+    var dasarApi = atob("aHR0cHM6Ly9nZW5lcmF0aXZlbGFuZ3VhZ2UuZ29vZ2xlYXBpcy5jb20vdjFiZXRhL21vZGVscy9nZW1pbmktMy41LWZsYXNoLWxpdGU6Z2VuZXJhdGVDb250ZW50P2tleT0=");
+    var url = dasarApi + key;
 
     try {
       var res = await fetch(url, {
