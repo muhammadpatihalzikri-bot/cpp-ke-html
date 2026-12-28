@@ -1,0 +1,16 @@
+name: Ubah CPP ke HTML
+on: [push]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mymindstorm/setup-emscripten@v14
+      - run: emcc hello.cpp -o index.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hasil-website
+          path: |
+            index.html
+            index.js
+            index.wasm
