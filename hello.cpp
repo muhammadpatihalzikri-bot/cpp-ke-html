@@ -1,6 +1,8 @@
-#include <iostream>
+#include <emscripten/emscripten.h>
 
-int main() {
-    std::cout << "Berhasil! C++ sudah jalan di HTML." << std::endl;
-    return 0;
+extern "C" {
+    EMSCRIPTEN_KEEPALIVE
+    int hitung(int angka) {
+        return angka * 2;
+    }
 }
