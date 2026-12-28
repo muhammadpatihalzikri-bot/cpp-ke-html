@@ -2,33 +2,72 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kalkulator C++ di Web</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Engine 3D C++</title>
     <style>
-        body { font-family: sans-serif; text-align: center; padding: 40px 20px; background: #121212; color: white; }
-        .box { background: #1e1e1e; padding: 25px; border-radius: 12px; max-width: 350px; margin: auto; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
-        input { width: 80%; padding: 12px; font-size: 18px; border-radius: 8px; border: none; margin-bottom: 15px; text-align: center; }
-        button { width: 88%; padding: 12px; font-size: 16px; font-weight: bold; background: #00c853; color: white; border: none; border-radius: 8px; cursor: pointer; }
-        button:active { background: #009624; }
-        h2 { margin-top: 20px; color: #69f0ae; }
+        body { margin: 0; background: #0d1117; color: #58a6ff; font-family: sans-serif; overflow: hidden; text-align: center; }
+        canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
+        #info { position: absolute; top: 15px; width: 100%; pointer-events: none; font-size: 14px; }
     </style>
 </head>
 <body>
-    <div class="box">
-        <h3>Mesin Hitung C++</h3>
-        <p>Masukkan angka untuk dikali 2 oleh C++:</p>
-        <input type="number" id="angkaInput" placeholder="Contoh: 15">
-        <button onclick="jalankanCpp()">Hitung dengan C++</button>
-        <h2 id="hasilTeks">Hasil: -</h2>
-    </div>
+    <div id="info"><b>C++ 3D Wireframe Engine</b><br>Geser layar HP untuk memutar objek 3D</div>
+    <canvas id="layar3D"></canvas>
 
     <script src="app.js"></script>
     <script>
-        function jalankanCpp() {
-            let nilai = parseInt(document.getElementById("angkaInput").value) || 0;
-            let hasil = Module.ccall('hitung', 'number', ['number'], [nilai]);
-            document.getElementById("hasilTeks").innerText = "Hasil: " + hasil;
-        }
+        const canvas = document.getElementById("layar3D");
+        const ctx = canvas.getContext("2d");
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        // 12 garis penghubung antar sudut kubus
+        const garis = [, [1,2], [2,3], [3,0],
+, [5,6], [6,7], [7,4],
+, [1,5], [2,6], [3,7]
+        ];
+
+        let putarX = 0.01, putarY = 0.015;
+        let sentuhX = 0, sentuhY = 0, sedangSentuh = false;
+
+        // Kontrol geser layar HP
+        canvas.addEventListener("touchstart", e => {
+            sedangSentuh = true;
+            sentuhX = e.touches[0].clientX;
+            sentuhY = e.touches[0].clientY;
+        });
+        canvas.addEventListener("touchmove", e => {
+            if (!sedangSentuh) return;
+            putarY = (e.touches[0].clientX - sentuhX) * 0.005;
+            putarX = (e.touches[0].clientY - sentuhY) * 0.005;
+            sentuhX = e.touches[0].clientX;
+            sentuhY = e.touches[0].clientY;
+        });
+        canvas.addEventListener("touchend", () => { sedangSentuh = false; putarX = 0.005; putarY = 0.008; });
+
+        Module.onRuntimeInitialized = () => {
+            function loopGame() {
+                // Minta C++ menghitung posisi 3D terbaru
+                let ptr = Module._update3D(putarX, putarY, canvas.width, canvas.height);
+                let titik = new Float32Array(Module.HEAPF32.buffer, ptr, 16);
+
+                // Bersihkan layar & gambar ulang garis 3D
+                ctx.fillStyle = "#0d1117";
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.strokeStyle = "#00ff88";
+                ctx.lineWidth = 3;
+
+                ctx.beginPath();
+                for (let g of garis) {
+                    ctx.moveTo(titik[g[0]*2], titik[g[0]*2 + 1]);
+                    ctx.lineTo(titik[g[1]*2], titik[g[1]*2 + 1]);
+                }
+                ctx.stroke();
+
+                requestAnimationFrame(loopGame);
+            }
+            loopGame();
+        };
     </script>
 </body>
 </html>
