@@ -4,15 +4,25 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Unreal Engine C++ AI Chat</title>
+    <!-- Pustaka untuk mengubah format Markdown & blok kode menjadi rapi -->
+    <script src="https://jsdelivr.net"></script>
     <style>
         body { margin: 0; font-family: sans-serif; background: #0d1117; color: #e6edf3; display: flex; flex-direction: column; height: 100vh; }
         header { background: #161b22; padding: 15px; text-align: center; border-bottom: 1px solid #30363d; font-weight: bold; color: #58a6ff; }
         #apiBox { background: #1f2428; padding: 10px; display: flex; gap: 8px; border-bottom: 1px solid #30363d; }
         #apiBox input { flex: 1; padding: 8px; border-radius: 6px; border: 1px solid #30363d; background: #0d1117; color: white; font-size: 12px; }
         #chatArea { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 12px; }
-        .msg { max-width: 85%; padding: 12px 15px; border-radius: 12px; line-height: 1.5; font-size: 14px; white-space: pre-wrap; word-wrap: break-word; }
-        .user { align-self: flex-end; background: #238636; color: white; }
+        .msg { max-width: 85%; padding: 12px 15px; border-radius: 12px; line-height: 1.5; font-size: 14px; word-wrap: break-word; }
+        .user { align-self: flex-end; background: #238636; color: white; white-space: pre-wrap; }
         .ai { align-self: flex-start; background: #161b22; border: 1px solid #30363d; }
+        
+        /* Styling tambahan agar blok kode C++ & paragraf AI terlihat rapi */
+        .ai p { margin: 0 0 10px 0; }
+        .ai p:last-child { margin-bottom: 0; }
+        .ai pre { background: #0d1117; padding: 12px; border-radius: 8px; overflow-x: auto; border: 1px solid #30363d; }
+        .ai code { font-family: monospace; font-size: 13px; color: #79c0ff; }
+        .ai ul, .ai ol { margin: 6px 0 10px 20px; padding: 0; }
+
         #inputArea { display: flex; padding: 10px; background: #161b22; border-top: 1px solid #30363d; gap: 8px; }
         #pesanInput { flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #30363d; background: #0d1117; color: white; font-size: 14px; }
         button { padding: 12px 18px; background: #2f81f7; color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
@@ -45,6 +55,13 @@
         apiKeyInput.value = localStorage.getItem("gemini_api_key_saya") || "";
         apiKeyInput.addEventListener("input", () => {
             localStorage.setItem("gemini_api_key_saya", apiKeyInput.value.trim());
+        });
+
+        // Kirim pesan saat menekan tombol Enter di keyboard
+        pesanInput.addEventListener("keypress", (e) => {
+            if (e.key === "Enter" && !btnKirim.disabled) {
+                kirimPesan();
+            }
         });
 
         function tambahBubble(teks, pengirim) {
@@ -81,7 +98,7 @@
             }
 
             try {
-                                const sub = "generativelanguage";
+                const sub = "generativelanguage";
                 const dom = "googleapis.com";
                 const jalur = "/v1beta/models/gemini-3.5-flash-lite:generateContent?key=";
                 const response = await fetch("https://" + sub + "." + dom + jalur + apiKey, {
@@ -94,7 +111,14 @@
 
                 const data = await response.json();
                 if (data.candidates && data.candidates[0]) {
-                    bubbleAI.innerText = data.candidates[0].content.parts[0].text;
+                    const jawabanTeks = data.candidates[0].content.parts[0].text;
+                    // Ubah Markdown menjadi HTML rapi
+                    if (typeof marked !== "undefined") {
+                        bubbleAI.innerHTML = marked.parse(jawabanTeks);
+                    } else {
+                        bubbleAI.innerText = jawabanTeks;
+                    }
+                    chatArea.scrollTop = chatArea.scrollHeight;
                 } else {
                     bubbleAI.innerText = "Error dari API: " + JSON.stringify(data.error || data);
                 }
