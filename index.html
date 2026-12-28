@@ -61,7 +61,7 @@
             }
         });
 
-        // Fungsi pengubah Markdown menjadi HTML rapi tanpa internet eksternal
+        // Pengubah Markdown menjadi HTML rapi tanpa pustaka eksternal
         function formatMarkdown(teks) {
             let html = teks
                 .replace(/&/g, "&amp;")
@@ -123,28 +123,47 @@
                 console.log("Fallback ke prompt default:", e);
             }
 
-            try {
-                const sub = "generativelanguage";
-                const dom = "googleapis.com";
-                const jalur = "/v1beta/models/gemini-3.5-flash-lite:generateContent?key=";
-                const response = await fetch("https://" + sub + "." + dom + jalur + apiKey, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        contents: [{ parts: [{ text: promptTerolah }] }]
-                    })
-                });
+            // Daftar model cadangan jika model utama sedang penuh (Error 503)
+            const daftarModel = ["gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
+            const sub = "generativelanguage";
+            const dom = "googleapis.com";
+            let berhasil = false;
+            let pesanErrorTerakhir = "";
 
-                const data = await response.json();
-                if (data.candidates && data.candidates[0]) {
-                    const jawabanTeks = data.candidates[0].content.parts[0].text;
-                    bubbleAI.innerHTML = formatMarkdown(jawabanTeks);
-                    chatArea.scrollTop = chatArea.scrollHeight;
-                } else {
-                    bubbleAI.innerText = "Error dari API: " + JSON.stringify(data.error || data);
+            for (const namaModel of daftarModel) {
+                try {
+                    const jalur = "/v1beta/models/" + namaModel + ":generateContent?key=";
+                    const response = await fetch("https://" + sub + "." + dom + jalur + apiKey, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: promptTerolah }] }]
+                        })
+                    });
+
+                    const data = await response.json();
+                    if (data.candidates && data.candidates[0]) {
+                        const jawabanTeks = data.candidates[0].content.parts[0].text;
+                        bubbleAI.innerHTML = formatMarkdown(jawabanTeks);
+                        chatArea.scrollTop = chatArea.scrollHeight;
+                        berhasil = true;
+                        break;
+                    } else if (data.error && (data.error.code === 503 || data.error.code === 429)) {
+                        pesanErrorTerakhir = "Server " + namaModel + " sedang padat, beralih ke model cadangan...";
+                        bubbleAI.innerText = pesanErrorTerakhir;
+                        continue;
+                    } else {
+                        pesanErrorTerakhir = "Error dari API: " + JSON.stringify(data.error || data);
+                        break;
+                    }
+                } catch (err) {
+                    pesanErrorTerakhir = "Gagal terhubung ke internet: " + err.message;
+                    break;
                 }
-            } catch (err) {
-                bubbleAI.innerText = "Gagal terhubung ke internet: " + err.message;
+            }
+
+            if (!berhasil) {
+                bubbleAI.innerText = pesanErrorTerakhir;
             }
 
             btnKirim.disabled = false;
