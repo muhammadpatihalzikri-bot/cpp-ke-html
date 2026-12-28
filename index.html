@@ -1,186 +1,120 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Game Builder (Langsung Main)</title>
-    <style>
-        body { margin: 0; font-family: sans-serif; background: #0d1117; color: #e6edf3; display: flex; flex-direction: column; height: 100vh; }
-        header { background: #161b22; padding: 15px; text-align: center; border-bottom: 1px solid #30363d; font-weight: bold; color: #58a6ff; }
-        #apiBox { background: #1f2428; padding: 10px; display: flex; gap: 8px; border-bottom: 1px solid #30363d; }
-        #apiBox input { flex: 1; padding: 8px; border-radius: 6px; border: 1px solid #30363d; background: #0d1117; color: white; font-size: 12px; }
-        #chatArea { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 12px; }
-        .msg { max-width: 85%; padding: 12px 15px; border-radius: 12px; line-height: 1.5; font-size: 14px; word-wrap: break-word; }
-        .user { align-self: flex-end; background: #238636; color: white; white-space: pre-wrap; }
-        .ai { align-self: flex-start; background: #161b22; border: 1px solid #30363d; }
-        .ai pre { background: #010409; padding: 12px; border-radius: 8px; overflow-x: auto; border: 1px solid #30363d; margin: 10px 0; max-height: 200px; }
-        .ai pre code { font-family: monospace; font-size: 12px; color: #79c0ff; white-space: pre; }
-        .btn-play { display: inline-block; margin-top: 10px; padding: 10px 16px; background: #238636; color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 14px; }
-        #gameModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 999; flex-direction: column; }
-        #gameHeader { background: #161b22; padding: 10px 15px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #30363d; }
-        #btnTutupGame { background: #da3633; padding: 8px 14px; font-size: 13px; border-radius: 6px; color: white; border: none; font-weight: bold; }
-        #gameFrame { flex: 1; width: 100%; border: none; background: #000; }
-        #inputArea { display: flex; padding: 10px; background: #161b22; border-top: 1px solid #30363d; gap: 8px; }
-        #pesanInput { flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #30363d; background: #0d1117; color: white; font-size: 14px; }
-        button { padding: 12px 18px; background: #2f81f7; color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
-        button:disabled { background: #484f58; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Game Builder</title>
+<style>
+  body { margin: 0; font-family: sans-serif; background: #0d1117; color: #e6edf3; display: flex; flex-direction: column; height: 100vh; }
+  header { background: #161b22; padding: 14px; text-align: center; border-bottom: 1px solid #30363d; font-weight: bold; color: #58a6ff; }
+  #apiBox { background: #1f2428; padding: 8px; display: flex; border-bottom: 1px solid #30363d; }
+  #apiBox input { flex: 1; padding: 8px; border-radius: 6px; border: 1px solid #30363d; background: #0d1117; color: #fff; font-size: 12px; }
+  #chatArea { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 85%; padding: 12px; border-radius: 12px; line-height: 1.5; font-size: 14px; word-wrap: break-word; }
+  .user { align-self: flex-end; background: #238636; color: #fff; }
+  .ai { align-self: flex-start; background: #161b22; border: 1px solid #30363d; }
+  .btn-play { margin-top: 10px; padding: 10px 16px; background: #238636; color: #fff; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
+  #gameModal { display: none; position: fixed; inset: 0; background: #000; z-index: 999; flex-direction: column; }
+  #gameHeader { background: #161b22; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; }
+  #btnTutup { background: #da3633; padding: 8px 14px; border-radius: 6px; color: #fff; border: none; font-weight: bold; }
+  #gameFrame { flex: 1; width: 100%; border: none; }
+  #inputArea { display: flex; padding: 10px; background: #161b22; border-top: 1px solid #30363d; gap: 8px; }
+  #pesanInput { flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #30363d; background: #0d1117; color: #fff; font-size: 14px; }
+  button { padding: 12px 16px; background: #2f81f7; color: #fff; border: none; border-radius: 8px; font-weight: bold; }
+  button:disabled { background: #484f58; }
+</style>
 </head>
 <body>
-    <header>🎮 AI Game Builder (Langsung Main)</header>
-    
-    <div id="apiBox">
-        <input type="password" id="apiKeyInput" placeholder="Tempel Google Gemini API Key (AIzaSy...) sekali saja...">
+  <header>🎮 AI Game Builder</header>
+  <div id="apiBox"><input type="password" id="apiKeyInput" placeholder="Tempel API Key (AIzaSy...) di sini..."></div>
+  <div id="chatArea"><div class="msg ai">Halo! Ketik ide game yang ingin kamu buat, lalu tekan Kirim.</div></div>
+  <div id="inputArea">
+    <input type="text" id="pesanInput" placeholder="Ketik ide game...">
+    <button id="btnKirim">Kirim</button>
+  </div>
+  <div id="gameModal">
+    <div id="gameHeader">
+      <span style="color:#58a6ff;font-weight:bold;">🕹️ Mode Main</span>
+      <button id="btnTutup">✖ Tutup</button>
     </div>
+    <iframe id="gameFrame" sandbox="allow-scripts allow-same-origin"></iframe>
+  </div>
 
-    <div id="chatArea">
-        <div class="msg ai">Halo! Ketik game apa yang ingin kamu buat, lalu tekan tombol hijau untuk langsung memainkannya!</div>
-    </div>
+<script>
+  var chatArea = document.getElementById("chatArea");
+  var pesanInput = document.getElementById("pesanInput");
+  var apiKeyInput = document.getElementById("apiKeyInput");
+  var btnKirim = document.getElementById("btnKirim");
+  var gameModal = document.getElementById("gameModal");
+  var gameFrame = document.getElementById("gameFrame");
 
-    <div id="inputArea">
-        <input type="text" id="pesanInput" placeholder="Ketik ide game di sini...">
-        <button id="btnKirim">Kirim</button>
-    </div>
+  apiKeyInput.value = localStorage.getItem("gemini_api_key_saya") || "";
+  apiKeyInput.oninput = function() {
+    localStorage.setItem("gemini_api_key_saya", apiKeyInput.value.trim());
+  };
 
-    <div id="gameModal">
-        <div id="gameHeader">
-            <span style="font-weight: bold; color: #58a6ff;">🕹️ Mode Main Langsung</span>
-            <button id="btnTutupGame">✖ Tutup Game</button>
-        </div>
-        <iframe id="gameFrame" sandbox="allow-scripts allow-same-origin"></iframe>
-    </div>
+  document.getElementById("btnTutup").onclick = function() {
+    gameModal.style.display = "none";
+    gameFrame.srcdoc = "";
+  };
 
-    <script>
-        const chatArea = document.getElementById("chatArea");
-        const pesanInput = document.getElementById("pesanInput");
-        const apiKeyInput = document.getElementById("apiKeyInput");
-        const btnKirim = document.getElementById("btnKirim");
-        const gameModal = document.getElementById("gameModal");
-        const gameFrame = document.getElementById("gameFrame");
+  function tambahBubble(teks, pengirim) {
+    var div = document.createElement("div");
+    div.className = "msg " + pengirim;
+    div.innerText = teks;
+    chatArea.appendChild(div);
+    chatArea.scrollTop = chatArea.scrollHeight;
+    return div;
+  }
 
-        apiKeyInput.value = localStorage.getItem("gemini_api_key_saya") || "";
-        apiKeyInput.addEventListener("input", function() {
-            localStorage.setItem("gemini_api_key_saya", apiKeyInput.value.trim());
-        });
+  btnKirim.onclick = async function() {
+    var teks = pesanInput.value.trim();
+    var key = apiKeyInput.value.trim();
+    if (!teks) return;
+    if (!key) { alert("Masukkan API Key dulu di kotak atas!"); return; }
 
-        btnKirim.addEventListener("click", kirimPesan);
-        document.getElementById("btnTutupGame").addEventListener("click", function() {
-            gameModal.style.display = "none";
-            gameFrame.srcdoc = "";
-        });
+    tambahBubble(teks, "user");
+    pesanInput.value = "";
+    btnKirim.disabled = true;
 
-        pesanInput.addEventListener("keypress", function(e) {
-            if (e.key === "Enter" && !btnKirim.disabled) {
-                kirimPesan();
-            }
-        });
+    var bubbleAI = tambahBubble("Sedang membuat game...", "ai");
+    var prompt = "Buatkan game lengkap dalam 1 file HTML5 tunggal dengan kontrol layar sentuh HP dan tombol restart. Tulis seluruh kodenya di dalam blok ```html ... ``` tanpa terpotong. Permintaan: " + teks;
+    var url = "https://generativelanguage" + "about:sanitized" + key;
 
-        function bukaGame(kodeHtml) {
-            gameFrame.srcdoc = kodeHtml;
+    try {
+      var res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+      });
+      var data = await res.json();
+      if (data.candidates && data.candidates.length > 0) {
+        var hasil = data.candidates[0].content.parts[0].text;
+        var awal = hasil.indexOf("```html");
+        if (awal !== -1) {
+          var isiMulai = awal + 7;
+          var akhir = hasil.indexOf("```", isiMulai);
+          var kodeGame = akhir !== -1 ? hasil.slice(isiMulai, akhir) : hasil.slice(isiMulai);
+          bubbleAI.innerHTML = "<b>Game siap dimainkan!</b><br>";
+          var btnPlay = document.createElement("button");
+          btnPlay.className = "btn-play";
+          btnPlay.innerText = "▶️ Mainkan Game";
+          btnPlay.onclick = function() {
+            gameFrame.srcdoc = kodeGame;
             gameModal.style.display = "flex";
+          };
+          bubbleAI.appendChild(btnPlay);
+        } else {
+          bubbleAI.innerText = hasil;
         }
-
-        function ambilKodeHtml(teks) {
-            const penandaAwal = "```html";
-            const penandaAkhir = "```";
-            const posAwal = teks.indexOf(penandaAwal);
-            if (posAwal === -1) return null;
-            const isiMulai = posAwal + penandaAwal.length;
-            const posAkhir = teks.indexOf(penandaAkhir, isiMulai);
-            if (posAkhir === -1) return teks.slice(isiMulai).trim();
-            return teks.slice(isiMulai, posAkhir).trim();
-        }
-
-        function tambahBubble(teks, pengirim) {
-            const div = document.createElement("div");
-            div.className = "msg " + pengirim;
-            div.innerText = teks;
-            chatArea.appendChild(div);
-            chatArea.scrollTop = chatArea.scrollHeight;
-            return div;
-        }
-
-        async function kirimPesan() {
-            const teksAsli = pesanInput.value.trim();
-            const apiKey = apiKeyInput.value.trim();
-            if (!teksAsli) return;
-            if (!apiKey) {
-                alert("Harap tempelkan Google Gemini API Key (berawalan AIzaSy...) di kotak atas terlebih dahulu!");
-                return;
-            }
-
-            tambahBubble(teksAsli, "user");
-            pesanInput.value = "";
-            btnKirim.disabled = true;
-
-            const bubbleAI = tambahBubble("Sedang merancang game...", "ai");
-
-            const promptTerolah = "Kamu adalah Senior Game Developer. Buatlah game lengkap dan seru dalam 1 file HTML5 tunggal yang mendukung kontrol sentuh layar HP (touchstart/touchmove) serta tombol main ulang (restart) saat Game Over. WAJIB tulis seluruh kodenya di dalam blok ```html ... ``` tanpa terpotong. Permintaan game: " + teksAsli;
-
-            const host = "generativelanguage" + ".googleapis.com";
-            const path = "/v1beta/models/gemini-3.5-flash-lite:generateContent?key=";
-            const url = "https://" + host + path + apiKey;
-
-            let berhasil = false;
-            let pesanErrorTerakhir = "";
-
-            for (let percobaan = 1; percobaan <= 3; percobaan++) {
-                try {
-                    const response = await fetch(url, {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({
-                            contents: [{ parts: [{ text: promptTerolah }] }]
-                        })
-                    });
-
-                    const data = await response.json();
-                    if (data.candidates && data.candidates[0]) {
-                        const jawabanTeks = data.candidates[0].content.parts[0].text;
-                        const kodeGame = ambilKodeHtml(jawabanTeks);
-
-                        if (kodeGame) {
-                            bubbleAI.innerHTML = "<strong>Game siap dimainkan!</strong><br>";
-                            const btnPlay = document.createElement("button");
-                            btnPlay.className = "btn-play";
-                            btnPlay.innerText = "▶️ Mainkan Game Sekarang";
-                            btnPlay.addEventListener("click", function() {
-                                bukaGame(kodeGame);
-                            });
-                            bubbleAI.appendChild(btnPlay);
-
-                            const pre = document.createElement("pre");
-                            const code = document.createElement("code");
-                            code.innerText = kodeGame;
-                            pre.appendChild(code);
-                            bubbleAI.appendChild(pre);
-                        } else {
-                            bubbleAI.innerText = jawabanTeks;
-                        }
-
-                        chatArea.scrollTop = chatArea.scrollHeight;
-                        berhasil = true;
-                        break;
-                    } else if (data.error && (data.error.code === 503 || data.error.code === 429)) {
-                        bubbleAI.innerText = "Server sedang sibuk, mencoba ulang otomatis (" + percobaan + "/3)...";
-                        await new Promise(function(r) { setTimeout(r, 2500); });
-                        continue;
-                    } else {
-                        pesanErrorTerakhir = "Error dari API: " + JSON.stringify(data.error || data);
-                        break;
-                    }
-                } catch (err) {
-                    pesanErrorTerakhir = "Gagal terhubung ke internet: " + err.message;
-                    break;
-                }
-            }
-
-            if (!berhasil) {
-                bubbleAI.innerText = pesanErrorTerakhir || "Server sedang penuh, silakan tekan Kirim beberapa detik lagi.";
-            }
-
-            btnKirim.disabled = false;
-        }
-    </script>
+      } else {
+        bubbleAI.innerText = "Error API: " + JSON.stringify(data.error || data);
+      }
+    } catch (e) {
+      bubbleAI.innerText = "Error Koneksi: " + e.message;
+    }
+    btnKirim.disabled = false;
+  };
+</script>
 </body>
 </html>
