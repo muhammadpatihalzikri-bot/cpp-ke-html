@@ -3,15 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AI Game Builder & Editor</title>
+<title>AI Game Builder & Assistant</title>
 <style>
   body { margin: 0; font-family: sans-serif; background: #0d1117; color: #e6edf3; display: flex; flex-direction: column; height: 100vh; }
   header { background: #161b22; padding: 14px; text-align: center; border-bottom: 1px solid #30363d; font-weight: bold; color: #58a6ff; }
   #apiBox { background: #1f2428; padding: 8px; display: flex; border-bottom: 1px solid #30363d; }
   #apiBox input { flex: 1; padding: 8px; border-radius: 6px; border: 1px solid #30363d; background: #0d1117; color: #fff; font-size: 12px; }
   #chatArea { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
-  .msg { max-width: 85%; padding: 12px; border-radius: 12px; line-height: 1.5; font-size: 14px; word-wrap: break-word; }
-  .user { align-self: flex-end; background: #238636; color: #fff; max-height: 120px; overflow: hidden; }
+  .msg { max-width: 85%; padding: 12px; border-radius: 12px; line-height: 1.5; font-size: 14px; word-wrap: break-word; white-space: pre-wrap; }
+  .user { align-self: flex-end; background: #238636; color: #fff; max-height: 140px; overflow: hidden; }
   .ai { align-self: flex-start; background: #161b22; border: 1px solid #30363d; }
   .btn-play { margin-top: 10px; margin-right: 8px; padding: 10px 14px; background: #238636; color: #fff; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
   .btn-copy { margin-top: 10px; padding: 10px 14px; background: #30363d; color: #fff; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
@@ -26,11 +26,11 @@
 </style>
 </head>
 <body>
-  <header>🎮 AI Game Builder & Editor</header>
+  <header>🎮 AI Game Assistant & Builder</header>
   <div id="apiBox"><input type="password" id="apiKeyInput" placeholder="Tempel API Key (AIzaSy...) di sini..."></div>
-  <div id="chatArea"><div class="msg ai">Halo! Kamu bisa meminta game baru ATAU menempelkan kode game HTML milikmu beserta perintah perubahannya (misal: "Perbagus grafis & tambah efek ledakan pada kode ini:").</div></div>
+  <div id="chatArea"><div class="msg ai">Halo! Kita bisa mengobrol soal ide game, diskusi kode C++/Unreal Engine, atau langsung membuat & memainkan game HTML5 di sini. Ada yang mau dibahas?</div></div>
   <div id="inputArea">
-    <textarea id="pesanInput" placeholder="Ketik perintah atau tempel kode game HTML di sini..."></textarea>
+    <textarea id="pesanInput" placeholder="Ketik pesan atau tempel kode di sini..."></textarea>
     <button id="btnKirim">Kirim</button>
   </div>
   <div id="gameModal">
@@ -49,6 +49,9 @@
   var gameModal = document.getElementById("gameModal");
   var gameFrame = document.getElementById("gameFrame");
 
+  // Menyimpan riwayat obrolan agar AI nyambung diajak ngobrol
+  var riwayatChat = [];
+
   apiKeyInput.value = localStorage.getItem("gemini_api_key_saya") || "";
   apiKeyInput.oninput = function() {
     localStorage.setItem("gemini_api_key_saya", apiKeyInput.value.trim());
@@ -62,7 +65,7 @@
   function tambahBubble(teks, pengirim) {
     var div = document.createElement("div");
     div.className = "msg " + pengirim;
-    div.innerText = teks.length > 300 && pengirim === "user" ? teks.slice(0, 250) + "\n... [Kode ditempelkan]" : teks;
+    div.innerText = teks.length > 350 && pengirim === "user" ? teks.slice(0, 280) + "\n... [Teks/Kode panjang]" : teks;
     chatArea.appendChild(div);
     chatArea.scrollTop = chatArea.scrollHeight;
     return div;
@@ -78,8 +81,12 @@
     pesanInput.value = "";
     btnKirim.disabled = true;
 
-    var bubbleAI = tambahBubble("Sedang memproses & merender kode game...", "ai");
-    var prompt = "Kamu adalah Lead Technical Artist & Senior Game Developer. Jika pengguna menempelkan kode HTML game, MODIFIKASI dan tingkatkan kode tersebut sesuai permintaannya tanpa menghilangkan fitur asli yang sudah ada. Jika pengguna meminta game baru, buat dalam 1 file HTML5 lengkap dengan kontrol layar sentuh HP. ATURAN VISUAL: gunakan pencahayaan sinematik (HemisphereLight + DirectionalLight + shadowMap), atmosfer langit/kabut, tekstur prosedural detail, dan efek partikel. WAJIB tulis seluruh kode hasil akhir secara utuh (jangan disingkat atau dipotong) di dalam blok ```html ... ```. Permintaan & kode pengguna:\n\n" + teks;
+    riwayatChat.push({ role: "user", parts: [{ text: teks }] });
+    if (riwayatChat.length > 12) riwayatChat = riwayatChat.slice(-12);
+
+    var bubbleAI = tambahBubble("Mengetik...", "ai");
+
+    var instruksiSistem = "Kamu adalah asisten AI ramah dan ahli Game Development (HTML5, Three.js, C++, dan Unreal Engine 5). Jawablah obrolan atau pertanyaan pengguna secara alami dan jelas dalam bahasa Indonesia. HANYA JIKA pengguna meminta dibuatkan atau dimodifikasi game HTML yang bisa dimainkan, tulis kode lengkap 1 file HTML5 dengan pencahayaan bagus dan kontrol sentuh HP di dalam blok ```html ... ```.";
 
     var dasarApi = atob("aHR0cHM6Ly9nZW5lcmF0aXZlbGFuZ3VhZ2UuZ29vZ2xlYXBpcy5jb20vdjFiZXRhL21vZGVscy9nZW1pbmktMy41LWZsYXNoLWxpdGU6Z2VuZXJhdGVDb250ZW50P2tleT0=");
     var url = dasarApi + key;
@@ -89,19 +96,23 @@
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
+          systemInstruction: { parts: [{ text: instruksiSistem }] },
+          contents: riwayatChat,
           generationConfig: { maxOutputTokens: 65536 }
         })
       });
       var data = await res.json();
       if (data.candidates && data.candidates.length > 0) {
         var hasil = data.candidates[0].content.parts[0].text;
+        riwayatChat.push({ role: "model", parts: [{ text: hasil }] });
+
         var awal = hasil.indexOf("```html");
         if (awal !== -1) {
           var isiMulai = awal + 7;
           var akhir = hasil.indexOf("```", isiMulai);
           var kodeGame = akhir !== -1 ? hasil.slice(isiMulai, akhir).trim() : hasil.slice(isiMulai).trim();
-          bubbleAI.innerHTML = "<b>Game berhasil diproses!</b><br>";
+          var penjelasan = hasil.slice(0, awal).trim() || "Game siap dimainkan!";
+          bubbleAI.innerText = penjelasan + "\n";
 
           var btnPlay = document.createElement("button");
           btnPlay.className = "btn-play";
@@ -126,9 +137,11 @@
           bubbleAI.innerText = hasil;
         }
       } else {
+        riwayatChat.pop();
         bubbleAI.innerText = "Error API: " + JSON.stringify(data.error || data);
       }
     } catch (e) {
+      riwayatChat.pop();
       bubbleAI.innerText = "Error Koneksi: " + e.message;
     }
     btnKirim.disabled = false;
