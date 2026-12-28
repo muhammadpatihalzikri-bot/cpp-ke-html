@@ -21,16 +21,16 @@
         canvas.width = window.innerWidth;
         canvas.height = window.innerHeight;
 
-        // 12 garis penghubung antar sudut kubus
-        const garis = [, [1,2], [2,3], [3,0],
-, [5,6], [6,7], [7,4],
-, [1,5], [2,6], [3,7]
+        // 24 angka (12 pasang titik penghubung kubus 3D)
+        const garis = [
+            0, 1,  1, 2,  2, 3,  3, 0,
+            4, 5,  5, 6,  6, 7,  7, 4,
+            0, 4,  1, 5,  2, 6,  3, 7
         ];
 
         let putarX = 0.01, putarY = 0.015;
         let sentuhX = 0, sentuhY = 0, sedangSentuh = false;
 
-        // Kontrol geser layar HP
         canvas.addEventListener("touchstart", e => {
             sedangSentuh = true;
             sentuhX = e.touches[0].clientX;
@@ -43,24 +43,28 @@
             sentuhX = e.touches[0].clientX;
             sentuhY = e.touches[0].clientY;
         });
-        canvas.addEventListener("touchend", () => { sedangSentuh = false; putarX = 0.005; putarY = 0.008; });
+        canvas.addEventListener("touchend", () => {
+            sedangSentuh = false;
+            putarX = 0.005;
+            putarY = 0.008;
+        });
 
         Module.onRuntimeInitialized = () => {
             function loopGame() {
-                // Minta C++ menghitung posisi 3D terbaru
                 let ptr = Module._update3D(putarX, putarY, canvas.width, canvas.height);
                 let titik = new Float32Array(Module.HEAPF32.buffer, ptr, 16);
 
-                // Bersihkan layar & gambar ulang garis 3D
                 ctx.fillStyle = "#0d1117";
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
                 ctx.strokeStyle = "#00ff88";
                 ctx.lineWidth = 3;
 
                 ctx.beginPath();
-                for (let g of garis) {
-                    ctx.moveTo(titik[g[0]*2], titik[g[0]*2 + 1]);
-                    ctx.lineTo(titik[g[1]*2], titik[g[1]*2 + 1]);
+                for (let i = 0; i < garis.length; i += 2) {
+                    let a = garis[i];
+                    let b = garis[i + 1];
+                    ctx.moveTo(titik[a * 2], titik[a * 2 + 1]);
+                    ctx.lineTo(titik[b * 2], titik[b * 2 + 1]);
                 }
                 ctx.stroke();
 
