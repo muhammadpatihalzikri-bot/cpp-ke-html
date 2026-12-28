@@ -6,7 +6,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: mymindstorm/setup-emscripten@v14
-      - run: emcc hello.cpp -o index.html
+      - run: em++ hello.cpp -o index.html
       - uses: actions/upload-artifact@v4
         with:
           name: hasil-website
