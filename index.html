@@ -13,19 +13,13 @@
         .msg { max-width: 85%; padding: 12px 15px; border-radius: 12px; line-height: 1.5; font-size: 14px; word-wrap: break-word; }
         .user { align-self: flex-end; background: #238636; color: white; white-space: pre-wrap; }
         .ai { align-self: flex-start; background: #161b22; border: 1px solid #30363d; }
-        
         .ai pre { background: #010409; padding: 12px; border-radius: 8px; overflow-x: auto; border: 1px solid #30363d; margin: 10px 0; max-height: 200px; }
-        .ai pre code { font-family: monospace; font-size: 12px; color: #79c0ff; background: none; padding: 0; white-space: pre; }
-        .ai code { font-family: monospace; font-size: 13px; color: #ff7b72; background: #21262d; padding: 2px 5px; border-radius: 4px; }
-        .ai h3, .ai h4 { color: #58a6ff; margin: 12px 0 6px 0; }
-        
+        .ai pre code { font-family: monospace; font-size: 12px; color: #79c0ff; white-space: pre; }
         .btn-play { display: inline-block; margin-top: 10px; padding: 10px 16px; background: #238636; color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 14px; }
-
         #gameModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 999; flex-direction: column; }
         #gameHeader { background: #161b22; padding: 10px 15px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #30363d; }
         #btnTutupGame { background: #da3633; padding: 8px 14px; font-size: 13px; border-radius: 6px; color: white; border: none; font-weight: bold; }
         #gameFrame { flex: 1; width: 100%; border: none; background: #000; }
-
         #inputArea { display: flex; padding: 10px; background: #161b22; border-top: 1px solid #30363d; gap: 8px; }
         #pesanInput { flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #30363d; background: #0d1117; color: white; font-size: 14px; }
         button { padding: 12px 18px; background: #2f81f7; color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
@@ -45,13 +39,13 @@
 
     <div id="inputArea">
         <input type="text" id="pesanInput" placeholder="Ketik ide game di sini...">
-        <button id="btnKirim" onclick="kirimPesan()">Kirim</button>
+        <button id="btnKirim">Kirim</button>
     </div>
 
     <div id="gameModal">
         <div id="gameHeader">
             <span style="font-weight: bold; color: #58a6ff;">🕹️ Mode Main Langsung</span>
-            <button id="btnTutupGame" onclick="tutupGame()">✖ Tutup Game</button>
+            <button id="btnTutupGame">✖ Tutup Game</button>
         </div>
         <iframe id="gameFrame" sandbox="allow-scripts allow-same-origin"></iframe>
     </div>
@@ -65,12 +59,20 @@
         const gameFrame = document.getElementById("gameFrame");
 
         apiKeyInput.value = localStorage.getItem("gemini_api_key_saya") || "";
-        apiKeyInput.addEventListener("input", () => {
+        apiKeyInput.addEventListener("input", function() {
             localStorage.setItem("gemini_api_key_saya", apiKeyInput.value.trim());
         });
 
-        pesanInput.addEventListener("keypress", (e) => {
-            if (e.key === "Enter" && !btnKirim.disabled) kirimPesan();
+        btnKirim.addEventListener("click", kirimPesan);
+        document.getElementById("btnTutupGame").addEventListener("click", function() {
+            gameModal.style.display = "none";
+            gameFrame.srcdoc = "";
+        });
+
+        pesanInput.addEventListener("keypress", function(e) {
+            if (e.key === "Enter" && !btnKirim.disabled) {
+                kirimPesan();
+            }
         });
 
         function bukaGame(kodeHtml) {
@@ -78,36 +80,15 @@
             gameModal.style.display = "flex";
         }
 
-        function tutupGame() {
-            gameModal.style.display = "none";
-            gameFrame.srcdoc = "";
-        }
-
-        function formatMarkdown(teks) {
-            let html = teks
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;");
-
-            const blokKode = [];
-            html = html.replace(/```[a-zA-Z]*\s*([\s\(\S\)]*?)```/g, (match, kode) => {
-                blokKode.push(`<pre><code>${kode.trim()}</code></pre>`);
-                return `___BLOK_KODE_${blokKode.length - 1}___`;
-            });
-
-            html = html
-                .replace(/^### (.*$)/gm, "<h3>$1</h3>")
-                .replace(/^## (.*$)/gm, "<h3>$1</h3>")
-                .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
-                .replace(/\*(.*?)\*/g, "<em>$1</em>")
-                .replace(/`([^`]+)`/g, "<code>$1</code>")
-                .replace(/\n/g, "<br>");
-
-            blokKode.forEach((blok, i) => {
-                html = html.replace(`___BLOK_KODE_${i}___`, blok);
-            });
-
-            return html;
+        function ambilKodeHtml(teks) {
+            const penandaAwal = "```html";
+            const penandaAkhir = "```";
+            const posAwal = teks.indexOf(penandaAwal);
+            if (posAwal === -1) return null;
+            const isiMulai = posAwal + penandaAwal.length;
+            const posAkhir = teks.indexOf(penandaAkhir, isiMulai);
+            if (posAkhir === -1) return teks.slice(isiMulai).trim();
+            return teks.slice(isiMulai, posAkhir).trim();
         }
 
         function tambahBubble(teks, pengirim) {
@@ -136,7 +117,9 @@
 
             const promptTerolah = "Kamu adalah Senior Game Developer. Buatlah game lengkap dan seru dalam 1 file HTML5 tunggal yang mendukung kontrol sentuh layar HP (touchstart/touchmove) serta tombol main ulang (restart) saat Game Over. WAJIB tulis seluruh kodenya di dalam blok ```html ... ``` tanpa terpotong. Permintaan game: " + teksAsli;
 
-            const url = "https://googleapis.com" + apiKey;
+            const host = "generativelanguage" + ".googleapis.com";
+            const path = "/v1beta/models/gemini-3.5-flash-lite:generateContent?key=";
+            const url = "https://" + host + path + apiKey;
 
             let berhasil = false;
             let pesanErrorTerakhir = "";
@@ -154,16 +137,25 @@
                     const data = await response.json();
                     if (data.candidates && data.candidates[0]) {
                         const jawabanTeks = data.candidates[0].content.parts[0].text;
-                        bubbleAI.innerHTML = formatMarkdown(jawabanTeks);
+                        const kodeGame = ambilKodeHtml(jawabanTeks);
 
-                        const cocokHtml = jawabanTeks.match(/```html\s*([\s\(\S\)]*?)(?:```|$)/i);
-                        if (cocokHtml && cocokHtml[1] && cocokHtml[1].includes("<html")) {
+                        if (kodeGame) {
+                            bubbleAI.innerHTML = "<strong>Game siap dimainkan!</strong><br>";
                             const btnPlay = document.createElement("button");
                             btnPlay.className = "btn-play";
                             btnPlay.innerText = "▶️ Mainkan Game Sekarang";
-                            btnPlay.onclick = () => bukaGame(cocokHtml[1]);
-                            bubbleAI.appendChild(document.createElement("br"));
+                            btnPlay.addEventListener("click", function() {
+                                bukaGame(kodeGame);
+                            });
                             bubbleAI.appendChild(btnPlay);
+
+                            const pre = document.createElement("pre");
+                            const code = document.createElement("code");
+                            code.innerText = kodeGame;
+                            pre.appendChild(code);
+                            bubbleAI.appendChild(pre);
+                        } else {
+                            bubbleAI.innerText = jawabanTeks;
                         }
 
                         chatArea.scrollTop = chatArea.scrollHeight;
@@ -171,7 +163,7 @@
                         break;
                     } else if (data.error && (data.error.code === 503 || data.error.code === 429)) {
                         bubbleAI.innerText = "Server sedang sibuk, mencoba ulang otomatis (" + percobaan + "/3)...";
-                        await new Promise(r => setTimeout(r, 2500));
+                        await new Promise(function(r) { setTimeout(r, 2500); });
                         continue;
                     } else {
                         pesanErrorTerakhir = "Error dari API: " + JSON.stringify(data.error || data);
