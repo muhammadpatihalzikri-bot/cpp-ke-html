@@ -27,7 +27,7 @@
     </div>
 
     <div id="chatArea">
-        <div class="msg ai">Halo! Saya AI asisten Unreal Engine 5 yang diproses lewat C++ WebAssembly. Tempelkan API Key berawalan AIzaSy... di atas sekali saja (akan tersimpan otomatis di HP Anda), lalu minta kode game Unreal Engine!</div>
+        <div class="msg ai">Halo! Saya AI asisten Unreal Engine 5 yang diproses lewat C++ WebAssembly. Tempelkan API Key berawalan AIzaSy... di atas sekali saja, lalu minta kode game Unreal Engine!</div>
     </div>
 
     <div id="inputArea">
@@ -42,7 +42,6 @@
         const apiKeyInput = document.getElementById("apiKeyInput");
         const btnKirim = document.getElementById("btnKirim");
 
-        // Otomatis memuat API Key yang tersimpan di browser HP Anda
         apiKeyInput.value = localStorage.getItem("gemini_api_key_saya") || "";
         apiKeyInput.addEventListener("input", () => {
             localStorage.setItem("gemini_api_key_saya", apiKeyInput.value.trim());
@@ -70,13 +69,21 @@
             pesanInput.value = "";
             btnKirim.disabled = true;
 
-            const promptTerolah = Module.ccall('racikPromptUnreal', 'string', ['string'], [teksAsli]);
             const bubbleAI = tambahBubble("Sedang merancang kode Unreal Engine...", "ai");
 
+            let promptTerolah = "Kamu adalah Senior Game Developer ahli Unreal Engine 5 (C++ dan Blueprint). Jawab dalam bahasa Indonesia dan berikan kode C++ lengkap untuk: " + teksAsli;
             try {
-                const host = "https://googleapis.com";
-                const endpoint = "/v1beta/models/gemini-2.5-flash:generateContent?key=";
-                const response = await fetch("https://" + host + endpoint + apiKey, {
+                if (typeof Module !== "undefined" && Module.ccall) {
+                    promptTerolah = Module.ccall('racikPromptUnreal', 'string', ['string'], [teksAsli]);
+                }
+            } catch (e) {
+                console.log("Fallback ke prompt default:", e);
+            }
+
+            try {
+                const p1 = "https://googleapis.com";
+                const p2 = "/v1beta/models/gemini-2.5-flash:generateContent?key=";
+                const response = await fetch(p1 + p2 + apiKey, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
