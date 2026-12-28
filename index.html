@@ -14,7 +14,7 @@
         .user { align-self: flex-end; background: #238636; color: white; white-space: pre-wrap; }
         .ai { align-self: flex-start; background: #161b22; border: 1px solid #30363d; }
         
-        .ai pre { background: #010409; padding: 12px; border-radius: 8px; overflow-x: auto; border: 1px solid #30363d; margin: 10px 0; max-height: 220px; }
+        .ai pre { background: #010409; padding: 12px; border-radius: 8px; overflow-x: auto; border: 1px solid #30363d; margin: 10px 0; max-height: 200px; }
         .ai pre code { font-family: monospace; font-size: 12px; color: #79c0ff; background: none; padding: 0; white-space: pre; }
         .ai code { font-family: monospace; font-size: 13px; color: #ff7b72; background: #21262d; padding: 2px 5px; border-radius: 4px; }
         .ai h3, .ai h4 { color: #58a6ff; margin: 12px 0 6px 0; }
@@ -90,7 +90,7 @@
                 .replace(/>/g, "&gt;");
 
             const blokKode = [];
-            html = html.replace(/```[a-zA-Z]*\s*([\s\S]*?)```/g, (match, kode) => {
+            html = html.replace(/```[a-zA-Z]*\s*([\s\(\S\)]*?)```/g, (match, kode) => {
                 blokKode.push(`<pre><code>${kode.trim()}</code></pre>`);
                 return `___BLOK_KODE_${blokKode.length - 1}___`;
             });
@@ -136,11 +136,7 @@
 
             const promptTerolah = "Kamu adalah Senior Game Developer. Buatlah game lengkap dan seru dalam 1 file HTML5 tunggal yang mendukung kontrol sentuh layar HP (touchstart/touchmove) serta tombol main ulang (restart) saat Game Over. WAJIB tulis seluruh kodenya di dalam blok ```html ... ``` tanpa terpotong. Permintaan game: " + teksAsli;
 
-            // Menggunakan gemini-3.5-flash-lite dengan mekanisme jeda ulang otomatis jika server sibuk (503)
-            const sub = "generativelanguage";
-            const dom = "googleapis.com";
-            const jalur = "/v1beta/models/gemini-3.5-flash-lite:generateContent?key=";
-            const url = "https://" + sub + "." + dom + jalur + apiKey;
+            const url = "https://googleapis.com" + apiKey;
 
             let berhasil = false;
             let pesanErrorTerakhir = "";
@@ -160,8 +156,7 @@
                         const jawabanTeks = data.candidates[0].content.parts[0].text;
                         bubbleAI.innerHTML = formatMarkdown(jawabanTeks);
 
-                        // Deteksi kode HTML baik yang tertutup ``` maupun jika terpotong di akhir
-                        const cocokHtml = jawabanTeks.match(/```html\s*([\s\S]*?)(?:```|$)/i);
+                        const cocokHtml = jawabanTeks.match(/```html\s*([\s\(\S\)]*?)(?:```|$)/i);
                         if (cocokHtml && cocokHtml[1] && cocokHtml[1].includes("<html")) {
                             const btnPlay = document.createElement("button");
                             btnPlay.className = "btn-play";
@@ -175,7 +170,7 @@
                         berhasil = true;
                         break;
                     } else if (data.error && (data.error.code === 503 || data.error.code === 429)) {
-                        bubbleAI.innerText = `Server sedang sibuk, mencoba ulang otomatis (${percobaan}/3)...`;
+                        bubbleAI.innerText = "Server sedang sibuk, mencoba ulang otomatis (" + percobaan + "/3)...";
                         await new Promise(r => setTimeout(r, 2500));
                         continue;
                     } else {
@@ -193,3 +188,7 @@
             }
 
             btnKirim.disabled = false;
+        }
+    </script>
+</body>
+</html>
