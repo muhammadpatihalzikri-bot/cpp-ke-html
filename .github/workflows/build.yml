@@ -14,7 +14,8 @@ jobs:
       - uses: mymindstorm/setup-emscripten@v14
       - run: |
           mkdir public
-          em++ hello.cpp -o public/index.html
+          cp index.html public/index.html
+          em++ hello.cpp -o public/app.js -s EXPORTED_FUNCTIONS='["_hitung"]' -s EXPORTED_RUNTIME_METHODS='["ccall"]'
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
